@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Food Rescue Network</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🌱</div>
+      Food Rescue
+    </div>
+
+    <p class="sidebar-section-title">Admin Panel</p>
+    <nav class="sidebar-nav">
+      <button class="sidebar-link active" onclick="showTab('overview', this)">
+        <span class="link-icon">📊</span> Overview
+      </button>
+      <button class="sidebar-link" onclick="showTab('ngo-approval', this)">
+        <span class="link-icon">🔍</span> NGO Verification
+        <span id="pending-count-badge" class="badge badge-red" style="margin-left:auto;display:none;"></span>
+      </button>
+      <button class="sidebar-link" onclick="showTab('all-ngos', this)">
+        <span class="link-icon">🤝</span> All NGOs
+      </button>
+      <button class="sidebar-link" onclick="showTab('providers', this)">
+        <span class="link-icon">🍱</span> Providers
+      </button>
+      <button class="sidebar-link" onclick="showTab('listings', this)">
+        <span class="link-icon">📋</span> All Listings
+      </button>
+    </nav>
+
+    <p class="sidebar-section-title">Account</p>
+    <nav class="sidebar-nav">
+      <button class="sidebar-link" onclick="logout()">
+        <span class="link-icon">🚪</span> Logout
+      </button>
+    </nav>
+
+    <div class="sidebar-user" style="margin-top:2rem;">
+      <div class="sidebar-user-name" id="admin-name">Admin</div>
+      <div class="sidebar-user-role">System Administrator</div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ──────────────────────────────────────────────────────── -->
+  <main class="main-content">
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ── Overview Tab ────────────────────────────────────────────────────── -->
+    <div id="tab-content-overview">
+      <div class="page-header">
+        <h1 class="page-title">Admin Overview ⚙️</h1>
+        <p class="page-subtitle">Platform-wide statistics and management.</p>
+      </div>
+
+      <div class="stat-grid" id="admin-stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon green">🍱</div>
+          <div>
+            <div class="stat-value" id="s-total">—</div>
+            <div class="stat-label">Total Listings</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">🔄</div>
+          <div>
+            <div class="stat-value" id="s-active">—</div>
+            <div class="stat-label">Active Listings</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div>
+            <div class="stat-value" id="s-completed">—</div>
+            <div class="stat-label">Completed Pickups</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">⏳</div>
+          <div>
+            <div class="stat-value" id="s-pending-ngos">—</div>
+            <div class="stat-label">Pending NGO Approvals</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">🤝</div>
+          <div>
+            <div class="stat-value" id="s-approved-ngos">—</div>
+            <div class="stat-label">Approved NGOs</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">🏢</div>
+          <div>
+            <div class="stat-value" id="s-providers">—</div>
+            <div class="stat-label">Food Providers</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">♻️</div>
+          <div>
+            <div class="stat-value" id="s-food-saved">—</div>
+            <div class="stat-label">Food Saved (kg)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 2rem; text-align: center; background: linear-gradient(135deg, rgba(34,197,94,0.08), transparent);">
+        <div style="font-size: 3rem; margin-bottom: 0.75rem;">🌱</div>
+        <h3>Food Rescue Network Admin</h3>
+        <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.9rem;">Use the sidebar to manage NGOs, providers, and food listings.</p>
+      </div>
+    </div>
+
+    <!-- ── NGO Approval Tab ───────────────────────────────────────────────── -->
+    <div id="tab-content-ngo-approval" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">NGO Verification Queue 🔍</h1>
+        <p class="page-subtitle">Review and approve (or reject) NGO applications.</p>
+      </div>
+
+      <div id="pending-ngos-container">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- ── All NGOs Tab ───────────────────────────────────────────────────── -->
+    <div id="tab-content-all-ngos" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">All NGOs 🤝</h1>
+        <p class="page-subtitle">All registered NGO accounts.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="filterNGOs('all', this)">All</button>
+        <button class="tab-btn" onclick="filterNGOs('approved', this)">✅ Approved</button>
+        <button class="tab-btn" onclick="filterNGOs('pending', this)">⏳ Pending</button>
+      </div>
+
+      <div id="all-ngos-container">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- ── Providers Tab ──────────────────────────────────────────────────── -->
+    <div id="tab-content-providers" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">Food Providers 🏢</h1>
+        <p class="page-subtitle">All registered food provider accounts.</p>
+      </div>
+
+      <div id="providers-container">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- ── All Listings Tab ───────────────────────────────────────────────── -->
+    <div id="tab-content-listings" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">All Food Listings 📋</h1>
+        <p class="page-subtitle">View and moderate all food listings on the platform.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="filterAdminListings('all', this)">All</button>
+        <button class="tab-btn" onclick="filterAdminListings('pending', this)">Active</button>
+        <button class="tab-btn" onclick="filterAdminListings('completed', this)">Completed</button>
+        <button class="tab-btn" onclick="filterAdminListings('expired', this)">Expired</button>
+        <button class="tab-btn" onclick="filterAdminListings('removed', this)">Removed</button>
+      </div>
+
+      <div id="admin-listings-container">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-overlay hidden" id="reject-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Reject NGO Application ❌</h3>
+      <button class="modal-close" onclick="closeModal('reject-modal')">✕</button>
+    </div>
+    <p class="text-sm text-muted mb-2">Please provide a reason for rejection. This will be visible to the NGO.</p>
+    <div class="form-group">
+      <label class="form-label">Rejection Reason *</label>
+      <textarea id="reject-reason" class="form-control" rows="3" placeholder="e.g., Documents unclear, registration certificate not valid..." style="resize: vertical;"></textarea>
+    </div>
+    <input type="hidden" id="reject-ngo-id" />
+    <button class="btn btn-danger btn-full" onclick="submitReject()">Reject Application</button>
+  </div>
+</div>
+
+<script>
+// ── Auth Guard ─────────────────────────────────────────────────────────────
+const token = localStorage.getItem('frn_token');
+const user = JSON.parse(localStorage.getItem('frn_user') || 'null');
+if (!token || !user || user.role !== 'admin') window.location.href = '/login.html';
+
+document.getElementById('admin-name').textContent = user.name;
+
+let allNGOs = [], allListings = [];
+
+async function authFetch(url, opts = {}) {
+  return fetch(url, { ...opts, headers: { 'Authorization': `Bearer ${token}`, ...(opts.headers || {}) } });
+}
+
+// ── Load all data on init ──────────────────────────────────────────────────
+async function loadAll() {
+  try {
+    const [statsRes, pendingRes, ngosRes, provsRes, listRes] = await Promise.all([
+      authFetch('/api/admin/stats'),
+      authFetch('/api/admin/ngos/pending'),
+      authFetch('/api/admin/ngos'),
+      authFetch('/api/admin/providers'),
+      authFetch('/api/listings/all'),
+    ]);
+
+    const stats = await statsRes.json();
+    const pending = await pendingRes.json();
+    const ngos = await ngosRes.json();
+    const provs = await provsRes.json();
+    const listings = await listRes.json();
+
+    if (stats.success) {
+      document.getElementById('s-total').textContent = stats.stats.totalListings;
+      document.getElementById('s-active').textContent = stats.stats.activeListings;
+      document.getElementById('s-completed').textContent = stats.stats.completedCollections;
+      document.getElementById('s-pending-ngos').textContent = stats.stats.pendingNGOs;
+      document.getElementById('s-approved-ngos').textContent = stats.stats.approvedNGOs;
+      document.getElementById('s-providers').textContent = stats.stats.totalProviders;
+      document.getElementById('s-food-saved').textContent = stats.stats.totalFoodSavedKg.toFixed(1);
+    }
+
+    if (pending.success && pending.count > 0) {
+      const badge = document.getElementById('pending-count-badge');
+      badge.textContent = pending.count;
+      badge.style.display = '';
+    }
+
+    if (pending.success) renderPendingNGOs(pending.ngos);
+    if (ngos.success) { allNGOs = ngos.ngos; renderAllNGOs(allNGOs); }
+    if (provs.success) renderProviders(provs.providers);
+    if (listings.success) { allListings = listings.listings; renderAdminListings(allListings); }
+
+  } catch (e) {
+    showToast('Failed to load admin data', 'error');
+  }
+}
+
+loadAll();
+
+// ── Render pending NGOs ────────────────────────────────────────────────────
+function renderPendingNGOs(list) {
+  const el = document.getElementById('pending-ngos-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><p class="empty-title">All caught up!</p><p class="empty-desc">No NGO applications pending review.</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(n => `
+    <div class="card mb-2">
+      <div class="card-header">
+        <div>
+          <h3>${n.name}</h3>
+          <p class="text-xs text-muted">${n.email} · ${n.phone||'No phone'}</p>
+        </div>
+        <span class="badge badge-amber">⏳ Pending Review</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+        <div>
+          <p class="text-xs text-muted">Address</p>
+          <p class="text-sm">${n.address||'Not provided'}</p>
+        </div>
+        <div>
+          <p class="text-xs text-muted">Applied On</p>
+          <p class="text-sm">${new Date(n.createdAt).toLocaleDateString()}</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-bottom:1rem;">
+        ${n.ngoCertificate ? `<a href="/uploads/${n.ngoCertificate}" target="_blank" class="btn btn-secondary btn-sm">📄 View Certificate</a>` : '<span class="badge badge-red">No certificate</span>'}
+        ${n.idProof ? `<a href="/uploads/${n.idProof}" target="_blank" class="btn btn-secondary btn-sm">🪪 View ID Proof</a>` : '<span class="badge badge-red">No ID proof</span>'}
+      </div>
+      <div style="display:flex;gap:0.75rem;">
+        <button class="btn btn-primary" onclick="approveNGO('${n._id}', '${n.name}')">✅ Approve</button>
+        <button class="btn btn-danger" onclick="openRejectModal('${n._id}')">❌ Reject</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderAllNGOs(list) {
+  const el = document.getElementById('all-ngos-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🤝</div><p class="empty-title">No NGOs registered</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="table-wrapper"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Applied</th><th>Action</th></tr></thead>
+    <tbody>${list.map(n => `
+      <tr>
+        <td><strong>${n.name}</strong></td>
+        <td>${n.email}</td>
+        <td>${n.phone||'—'}</td>
+        <td>${n.isApproved ? '<span class="badge badge-green">✅ Approved</span>' : '<span class="badge badge-amber">⏳ Pending</span>'}
+          ${n.rejectionReason ? `<br/><span class="text-xs text-red">Rejected: ${n.rejectionReason}</span>` : ''}
+        </td>
+        <td class="text-xs text-muted">${new Date(n.createdAt).toLocaleDateString()}</td>
+        <td>
+          ${!n.isApproved ? `<button class="btn btn-primary btn-sm" onclick="approveNGO('${n._id}', '${n.name}')">Approve</button>` : ''}
+        </td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function renderProviders(list) {
+  const el = document.getElementById('providers-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🏢</div><p class="empty-title">No providers yet</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="table-wrapper"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Type</th><th>Phone</th><th>Rating</th><th>Joined</th></tr></thead>
+    <tbody>${list.map(p => `
+      <tr>
+        <td><strong>${p.name}</strong></td>
+        <td>${p.email}</td>
+        <td><span class="badge badge-blue">${p.businessType||'—'}</span></td>
+        <td>${p.phone||'—'}</td>
+        <td>${p.rating?.average ? `⭐ ${p.rating.average} (${p.rating.count})` : '—'}</td>
+        <td class="text-xs text-muted">${new Date(p.createdAt).toLocaleDateString()}</td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function renderAdminListings(list) {
+  const el = document.getElementById('admin-listings-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p class="empty-title">No listings found</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="table-wrapper"><table>
+    <thead><tr><th>Food</th><th>Provider</th><th>Quantity</th><th>Status</th><th>Expiry</th><th>Action</th></tr></thead>
+    <tbody>${list.map(l => `
+      <tr>
+        <td><strong>${l.title}</strong><br/><span class="text-xs text-muted">${l.category}</span></td>
+        <td>${l.provider?.name||'N/A'}<br/><span class="text-xs text-muted">${l.provider?.email||''}</span></td>
+        <td>${l.quantity} ${l.unit}</td>
+        <td>${statusBadge(l.status)}</td>
+        <td class="text-xs">${new Date(l.expiryTime).toLocaleString()}</td>
+        <td>${l.status !== 'removed' ? `<button class="btn btn-danger btn-sm" onclick="adminRemove('${l._id}')">🗑️ Remove</button>` : '—'}</td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function filterNGOs(type, btn) {
+  document.querySelectorAll('#tab-content-all-ngos .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  let f = allNGOs;
+  if (type === 'approved') f = allNGOs.filter(n => n.isApproved);
+  else if (type === 'pending') f = allNGOs.filter(n => !n.isApproved);
+  renderAllNGOs(f);
+}
+
+function filterAdminListings(status, btn) {
+  document.querySelectorAll('#tab-content-listings .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const f = status === 'all' ? allListings : allListings.filter(l => l.status === status);
+  renderAdminListings(f);
+}
+
+async function approveNGO(id, name) {
+  if (!confirm(`Approve NGO "${name}"? They will be able to access food listings.`)) return;
+  const res = await authFetch(`/api/admin/ngos/${id}/approve`, { method: 'PUT' });
+  const data = await res.json();
+  if (data.success) { showToast(`✅ "${name}" approved!`, 'success'); loadAll(); }
+  else showToast(data.message, 'error');
+}
+
+function openRejectModal(id) {
+  document.getElementById('reject-ngo-id').value = id;
+  document.getElementById('reject-reason').value = '';
+  document.getElementById('reject-modal').classList.remove('hidden');
+}
+
+async function submitReject() {
+  const id = document.getElementById('reject-ngo-id').value;
+  const reason = document.getElementById('reject-reason').value;
+  if (!reason.trim()) { showToast('Please provide a rejection reason', 'warning'); return; }
+  const res = await authFetch(`/api/admin/ngos/${id}/reject`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  const data = await res.json();
+  if (data.success) { showToast('NGO application rejected', 'success'); closeModal('reject-modal'); loadAll(); }
+  else showToast(data.message, 'error');
+}
+
+async function adminRemove(id) {
+  if (!confirm('Remove this food listing? This action cannot be undone.')) return;
+  const res = await authFetch(`/api/admin/listings/${id}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (data.success) { showToast('Listing removed by admin', 'success'); loadAll(); }
+  else showToast(data.message, 'error');
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('[id^="tab-content-"]').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`tab-content-${name}`).classList.remove('hidden');
+  document.querySelectorAll('.sidebar-link').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function statusBadge(s) {
+  const map = { pending:'badge-amber', accepted:'badge-blue', pickedUp:'badge-blue', completed:'badge-green', expired:'badge-red', removed:'badge-gray' };
+  const lbl = { pending:'⏳ Pending', accepted:'✅ Accepted', pickedUp:'🚚 Picked Up', completed:'🎉 Completed', expired:'⌛ Expired', removed:'🗑️ Removed' };
+  return `<span class="badge ${map[s]||'badge-gray'}">${lbl[s]||s}</span>`;
+}
+
+function showToast(msg, type = 'success') {
+  const icons = { success: '✅', error: '❌', warning: '⚠️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span class="toast-message">${msg}</span><button class="toast-close" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function logout() {
+  localStorage.removeItem('frn_token');
+  localStorage.removeItem('frn_user');
+  window.location.href = '/login.html';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — Food Rescue Network</title>
+  <meta name="description" content="Register as a food provider or NGO on Food Rescue Network." />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="auth-page" style="padding: 3rem 1.5rem;">
+  <div class="auth-card" style="max-width: 540px;">
+    <!-- Logo -->
+    <a href="/" class="auth-logo">
+      <div class="logo-icon">🌱</div>
+      Food Rescue Network
+    </a>
+
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-subtitle" id="role-subtitle">Join the food rescue movement.</p>
+
+    <!-- Alert -->
+    <div id="alert-box" class="hidden" style="padding:0.875rem 1rem;border-radius:var(--radius-md);margin-bottom:1rem;font-size:0.875rem;"></div>
+
+    <!-- Step 1: Role Selection -->
+    <div id="step-role">
+      <p class="form-label" style="margin-bottom: 0.75rem;">I am a...</p>
+      <div class="role-selector">
+        <label class="role-option" id="role-provider">
+          <input type="radio" name="role" value="provider" />
+          <span class="role-icon">🍱</span>
+          <span class="role-label">Food Provider</span>
+        </label>
+        <label class="role-option" id="role-ngo">
+          <input type="radio" name="role" value="ngo" />
+          <span class="role-icon">🤝</span>
+          <span class="role-label">NGO</span>
+        </label>
+      </div>
+
+      <button id="btn-next-role" class="btn btn-primary btn-full" disabled onclick="goToStep2()">
+        Continue →
+      </button>
+    </div>
+
+    <!-- Step 2: Basic Info -->
+    <div id="step-basic" class="hidden">
+      <div style="margin-bottom: 1.5rem;">
+        <div class="progress-bar"><div class="progress-fill" style="width: 50%"></div></div>
+        <p class="text-xs text-muted mt-1">Step 2 of 3 — Basic Information</p>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="name">Full Name / Org Name</label>
+          <input type="text" id="name" class="form-control" placeholder="Your name or organization" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">Phone Number</label>
+          <input type="tel" id="phone" class="form-control" placeholder="+91 9876543210" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" class="form-control" placeholder="you@organization.com" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="address">Address</label>
+        <input type="text" id="address" class="form-control" placeholder="123 Main Street, City" />
+      </div>
+
+      <!-- Provider-specific -->
+      <div id="provider-fields" class="hidden">
+        <div class="form-group">
+          <label class="form-label" for="businessType">Business Type</label>
+          <select id="businessType" class="form-control">
+            <option value="restaurant">🍽️ Restaurant</option>
+            <option value="bakery">🥐 Bakery</option>
+            <option value="shop">🛒 Shop / Supermarket</option>
+            <option value="other">📦 Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" class="form-control" placeholder="Min. 6 characters" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirmPassword">Confirm Password</label>
+          <input type="password" id="confirmPassword" class="form-control" placeholder="Repeat password" required />
+        </div>
+      </div>
+
+      <div class="flex gap-1">
+        <button class="btn btn-secondary" onclick="goToStep1()">← Back</button>
+        <button id="btn-next-basic" class="btn btn-primary" style="flex: 1;" onclick="goToStep3()">Continue →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Documents (NGO only) or Submit (Provider) -->
+    <div id="step-docs" class="hidden">
+      <div style="margin-bottom: 1.5rem;">
+        <div class="progress-bar"><div class="progress-fill" style="width: 85%"></div></div>
+        <p class="text-xs text-muted mt-1">Step 3 of 3 — Verification Documents</p>
+      </div>
+
+      <!-- NGO documents -->
+      <div id="ngo-docs-section">
+        <div style="background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.15); border-radius: var(--radius-md); padding: 0.875rem; margin-bottom: 1.5rem;">
+          <p style="font-size:0.85rem; color: var(--amber-400); font-weight: 600;">📋 Document Verification Required</p>
+          <p style="font-size:0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Your account will be reviewed by an admin before activation. This typically takes 24-48 hours.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Government Registration Certificate</label>
+          <div class="file-input-wrapper" id="cert-wrapper">
+            <input type="file" id="ngoCertificate" accept=".jpg,.jpeg,.png,.pdf" onchange="handleFileSelect(this, 'cert-name')" />
+            <div class="file-icon">📄</div>
+            <p>Click to upload or drag and drop</p>
+            <p>PDF, JPG, PNG — Max 5MB</p>
+            <p class="file-name" id="cert-name"></p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">ID Proof (Authorized Person)</label>
+          <div class="file-input-wrapper" id="id-wrapper">
+            <input type="file" id="idProof" accept=".jpg,.jpeg,.png,.pdf" onchange="handleFileSelect(this, 'id-name')" />
+            <div class="file-icon">🪪</div>
+            <p>Click to upload or drag and drop</p>
+            <p>PDF, JPG, PNG — Max 5MB</p>
+            <p class="file-name" id="id-name"></p>
+          </div>
+        </div>
+      </div>
+
+      <button id="register-btn" class="btn btn-primary btn-full btn-lg" onclick="submitRegistration()">
+        🌱 Create Account
+      </button>
+
+      <div class="flex gap-1 mt-2">
+        <button class="btn btn-secondary btn-full" onclick="goToStep2()">← Back</button>
+      </div>
+    </div>
+
+    <div class="divider">or</div>
+    <p class="text-center text-sm" style="color: var(--text-muted);">
+      Already have an account? <a href="/login.html" class="text-green font-semibold">Sign in</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  let selectedRole = '';
+
+  // Pre-select role from URL param
+  const params = new URLSearchParams(window.location.search);
+  const preRole = params.get('role');
+  if (preRole === 'provider' || preRole === 'ngo') {
+    selectRole(preRole);
+    setTimeout(goToStep2, 100);
+  }
+
+  // Role selection
+  document.querySelectorAll('.role-option').forEach(option => {
+    option.addEventListener('click', () => {
+      const val = option.querySelector('input').value;
+      selectRole(val);
+    });
+  });
+
+  function selectRole(val) {
+    selectedRole = val;
+    document.querySelectorAll('.role-option').forEach(o => o.classList.remove('selected'));
+    const el = document.getElementById(`role-${val}`);
+    if (el) el.classList.add('selected');
+    document.getElementById('btn-next-role').disabled = false;
+  }
+
+  function goToStep1() {
+    hide('step-basic'); hide('step-docs'); show('step-role');
+  }
+
+  function goToStep2() {
+    if (!selectedRole) return;
+    hide('step-role'); hide('step-docs');
+    document.getElementById('provider-fields').classList.toggle('hidden', selectedRole !== 'provider');
+    show('step-basic');
+  }
+
+  function goToStep3() {
+    const name = document.getElementById('name').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const confirm = document.getElementById('confirmPassword').value;
+
+    if (!name || !email || !password) return showAlert('Please fill in all required fields.');
+    if (password !== confirm) return showAlert('Passwords do not match.');
+    if (password.length < 6) return showAlert('Password must be at least 6 characters.');
+
+    if (selectedRole === 'provider') {
+      // Providers don't need docs — go to submit directly
+      hide('step-basic');
+      hide('ngo-docs-section');
+      show('step-docs');
+    } else {
+      hide('step-basic');
+      show('ngo-docs-section');
+      show('step-docs');
+    }
+  }
+
+  function handleFileSelect(input, nameId) {
+    const nameEl = document.getElementById(nameId);
+    if (input.files[0]) {
+      nameEl.textContent = '✅ ' + input.files[0].name;
+      nameEl.style.display = 'block';
+    }
+  }
+
+  async function submitRegistration() {
+    const btn = document.getElementById('register-btn');
+    btn.disabled = true;
+    btn.textContent = 'Creating account...';
+
+    const formData = new FormData();
+    formData.append('name', document.getElementById('name').value);
+    formData.append('email', document.getElementById('email').value);
+    formData.append('password', document.getElementById('password').value);
+    formData.append('role', selectedRole);
+    formData.append('phone', document.getElementById('phone').value);
+    formData.append('address', document.getElementById('address').value);
+
+    if (selectedRole === 'provider') {
+      formData.append('businessType', document.getElementById('businessType').value);
+    }
+
+    if (selectedRole === 'ngo') {
+      const cert = document.getElementById('ngoCertificate').files[0];
+      const idp = document.getElementById('idProof').files[0];
+      if (!cert || !idp) {
+        showAlert('Please upload both required documents for NGO verification.');
+        btn.disabled = false;
+        btn.textContent = '🌱 Create Account';
+        return;
+      }
+      formData.append('ngoCertificate', cert);
+      formData.append('idProof', idp);
+    }
+
+    try {
+      const res = await fetch('/api/auth/register', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.message || 'Registration failed.');
+        return;
+      }
+
+      if (selectedRole === 'ngo') {
+        showAlert('✅ NGO account created! Admin will review and approve your application within 24-48 hours.', 'success');
+        setTimeout(() => window.location.href = '/login.html', 3000);
+      } else {
+        localStorage.setItem('frn_token', data.token);
+        localStorage.setItem('frn_user', JSON.stringify(data.user));
+        showAlert('✅ Account created! Redirecting to your dashboard...', 'success');
+        setTimeout(() => window.location.href = '/provider-dashboard.html', 1000);
+      }
+    } catch (err) {
+      showAlert('Server connection error. Please make sure the server is running.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🌱 Create Account';
+    }
+  }
+
+  function showAlert(msg, type = 'error') {
+    const el = document.getElementById('alert-box');
+    el.style.cssText = `padding:0.875rem 1rem;border-radius:var(--radius-md);margin-bottom:1rem;font-size:0.875rem;
+      background: ${type==='error'?'rgba(239,68,68,0.1)':'rgba(34,197,94,0.1)'};
+      border: 1px solid ${type==='error'?'rgba(239,68,68,0.25)':'rgba(34,197,94,0.25)'};
+      color: ${type==='error'?'var(--red-400)':'var(--green-400)'};`;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    el.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function show(id) { document.getElementById(id).classList.remove('hidden'); }
+  function hide(id) { document.getElementById(id).classList.add('hidden'); }
+</script>
+</body>
+</html>

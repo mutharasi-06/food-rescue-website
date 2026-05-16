@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Provider Dashboard — Food Rescue Network</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🌱</div>
+      Food Rescue
+    </div>
+
+    <p class="sidebar-section-title">Main Menu</p>
+    <nav class="sidebar-nav">
+      <button class="sidebar-link active" id="tab-overview" onclick="showTab('overview', this)">
+        <span class="link-icon">📊</span> Overview
+      </button>
+      <button class="sidebar-link" id="tab-post" onclick="showTab('post', this)">
+        <span class="link-icon">➕</span> Post Food
+      </button>
+      <button class="sidebar-link" id="tab-listings" onclick="showTab('listings', this)">
+        <span class="link-icon">🍱</span> My Listings
+      </button>
+      <button class="sidebar-link" id="tab-pickups" onclick="showTab('pickups', this)">
+        <span class="link-icon">🚚</span> Pickups
+      </button>
+    </nav>
+
+    <p class="sidebar-section-title">Account</p>
+    <nav class="sidebar-nav">
+      <button class="sidebar-link" onclick="logout()">
+        <span class="link-icon">🚪</span> Logout
+      </button>
+    </nav>
+
+    <!-- User info at bottom -->
+    <div class="sidebar-user" style="margin-top: 2rem;" id="sidebar-user">
+      <div class="sidebar-user-name" id="user-name">Loading...</div>
+      <div class="sidebar-user-role">Food Provider</div>
+      <div id="user-rating-display" class="text-xs" style="color: var(--amber-400); margin-top: 0.25rem;"></div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ──────────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- Mobile menu btn -->
+    <button style="display:none; background:none; border:none; font-size:1.5rem; color:var(--text-primary); cursor:pointer; margin-bottom:1rem;" id="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ── Overview Tab ────────────────────────────────────────────────────── -->
+    <div id="tab-content-overview">
+      <div class="page-header">
+        <h1 class="page-title">Good morning! 👋</h1>
+        <p class="page-subtitle" id="greeting-name">Here's your food rescue summary.</p>
+      </div>
+
+      <div class="stat-grid" id="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon green">🍱</div>
+          <div>
+            <div class="stat-value" id="stat-active">—</div>
+            <div class="stat-label">Active Listings</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">✅</div>
+          <div>
+            <div class="stat-value" id="stat-completed">—</div>
+            <div class="stat-label">Completed Pickups</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">⏰</div>
+          <div>
+            <div class="stat-value" id="stat-expired">—</div>
+            <div class="stat-label">Expired Listings</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">♻️</div>
+          <div>
+            <div class="stat-value" id="stat-saved">—</div>
+            <div class="stat-label">Food Saved (kg)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Listings -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Recent Listings</h3>
+          <button class="btn btn-primary btn-sm" onclick="showTab('post', document.getElementById('tab-post'))">+ Post Food</button>
+        </div>
+        <div id="recent-listings-container">
+          <div class="spinner"></div>
+          <p class="loading-text">Loading listings...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Post Food Tab ────────────────────────────────────────────────────── -->
+    <div id="tab-content-post" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">Post Surplus Food 🍱</h1>
+        <p class="page-subtitle">List food that needs to be rescued. It must be safe for at least 2 hours.</p>
+      </div>
+
+      <div class="glass-card" style="max-width: 680px;">
+        <div id="post-alert" class="hidden" style="padding:0.875rem 1rem;border-radius:var(--radius-md);margin-bottom:1rem;font-size:0.875rem;"></div>
+
+        <form id="post-food-form" enctype="multipart/form-data">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Food Name *</label>
+              <input type="text" id="f-title" class="form-control" placeholder="e.g., Biryani, Bread, Vegetables" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select id="f-category" class="form-control">
+                <option value="cooked">🍛 Cooked Food</option>
+                <option value="raw">🥬 Raw / Fresh</option>
+                <option value="bakery">🥐 Bakery Items</option>
+                <option value="packaged">📦 Packaged</option>
+                <option value="beverages">🥤 Beverages</option>
+                <option value="other">📋 Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Quantity *</label>
+              <input type="number" id="f-quantity" class="form-control" placeholder="e.g., 10" min="0.1" step="0.1" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unit</label>
+              <select id="f-unit" class="form-control">
+                <option value="kg">kg (Kilograms)</option>
+                <option value="g">g (Grams)</option>
+                <option value="portions">Portions / Servings</option>
+                <option value="liters">Liters</option>
+                <option value="boxes">Boxes</option>
+                <option value="pieces">Pieces</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Prepared At</label>
+              <input type="datetime-local" id="f-preparedAt" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Expiry Time * <span style="color:var(--red-400)">(min 2hrs from now)</span></label>
+              <input type="datetime-local" id="f-expiryTime" class="form-control" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description (optional)</label>
+            <input type="text" id="f-description" class="form-control" placeholder="Any details about the food..." />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Pickup Address *</label>
+            <input type="text" id="f-address" class="form-control" placeholder="123 Main Street, City" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Food Photo (optional)</label>
+            <div class="file-input-wrapper">
+              <input type="file" id="f-image" accept="image/*" onchange="handleImg(this)" />
+              <div class="file-icon">📷</div>
+              <p>Upload a photo of the food</p>
+              <p class="file-name" id="img-name"></p>
+            </div>
+          </div>
+
+          <div style="background: rgba(34,197,94,0.07); border: 1px solid rgba(34,197,94,0.15); border-radius: var(--radius-md); padding: 0.875rem; margin-bottom: 1.5rem;">
+            <p style="font-size:0.85rem; color: var(--green-400); font-weight: 600;">🛡️ Safety Notice</p>
+            <p style="font-size:0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Food must expire at least 2 hours from now. Expired or unsafe food will be automatically rejected.</p>
+          </div>
+
+          <button type="submit" id="post-btn" class="btn btn-primary btn-full btn-lg">
+            🚀 Post Food Listing
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── My Listings Tab ─────────────────────────────────────────────────── -->
+    <div id="tab-content-listings" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">My Food Listings 🍱</h1>
+        <p class="page-subtitle">All your posted surplus food.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="filterListings('all', this)">All</button>
+        <button class="tab-btn" onclick="filterListings('pending', this)">Active</button>
+        <button class="tab-btn" onclick="filterListings('accepted', this)">Accepted</button>
+        <button class="tab-btn" onclick="filterListings('completed', this)">Completed</button>
+        <button class="tab-btn" onclick="filterListings('expired', this)">Expired</button>
+      </div>
+
+      <div id="listings-container" class="grid-2">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- ── Pickups Tab ─────────────────────────────────────────────────────── -->
+    <div id="tab-content-pickups" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">Pickup Activity 🚚</h1>
+        <p class="page-subtitle">Track which NGOs collected your food.</p>
+      </div>
+
+      <div id="pickups-container">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Rating Modal -->
+<div class="modal-overlay hidden" id="rating-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Rate this NGO ⭐</h3>
+      <button class="modal-close" onclick="closeModal('rating-modal')">✕</button>
+    </div>
+    <p class="text-sm text-muted mb-2">How was your experience with this NGO?</p>
+    <div class="star-rating mb-2" id="star-rating-provider">
+      <span class="star" data-val="1" onclick="selectStar(1)">☆</span>
+      <span class="star" data-val="2" onclick="selectStar(2)">☆</span>
+      <span class="star" data-val="3" onclick="selectStar(3)">☆</span>
+      <span class="star" data-val="4" onclick="selectStar(4)">☆</span>
+      <span class="star" data-val="5" onclick="selectStar(5)">☆</span>
+    </div>
+    <div class="form-group">
+      <input type="text" id="rating-comment" class="form-control" placeholder="Optional comment..." />
+    </div>
+    <input type="hidden" id="rating-collection-id" />
+    <button class="btn btn-primary btn-full" onclick="submitProviderRating()">Submit Rating</button>
+  </div>
+</div>
+
+<script>
+// ── Auth guard ────────────────────────────────────────────────────────────────
+const token = localStorage.getItem('frn_token');
+const user = JSON.parse(localStorage.getItem('frn_user') || 'null');
+if (!token || !user || user.role !== 'provider') {
+  window.location.href = '/login.html';
+}
+
+let allMyListings = [];
+let allPickups = [];
+let selectedRating = 0;
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('user-name').textContent = user.name;
+if (user.rating?.average > 0) {
+  document.getElementById('user-rating-display').textContent = `⭐ ${user.rating.average} (${user.rating.count} reviews)`;
+}
+
+// Set default expiry time (now + 2 hours)
+const defaultExpiry = new Date(Date.now() + 2 * 60 * 60 * 1000 + 60000);
+document.getElementById('f-expiryTime').value = defaultExpiry.toISOString().slice(0,16);
+document.getElementById('f-preparedAt').value = new Date().toISOString().slice(0,16);
+
+loadDashboard();
+
+async function authFetch(url, opts = {}) {
+  return fetch(url, { ...opts, headers: { 'Authorization': `Bearer ${token}`, ...(opts.headers || {}) } });
+}
+
+async function loadDashboard() {
+  try {
+    const [dashRes, listRes, pickupRes] = await Promise.all([
+      authFetch('/api/dashboard/provider'),
+      authFetch('/api/listings/my'),
+      authFetch('/api/collections/provider'),
+    ]);
+
+    const dash = await dashRes.json();
+    const listings = await listRes.json();
+    const pickups = await pickupRes.json();
+
+    if (dash.success) {
+      document.getElementById('stat-active').textContent = dash.stats.activeListings;
+      document.getElementById('stat-completed').textContent = dash.stats.completedListings;
+      document.getElementById('stat-expired').textContent = dash.stats.expiredListings;
+      document.getElementById('stat-saved').textContent = dash.stats.totalFoodSavedKg.toFixed(1);
+      document.getElementById('greeting-name').textContent = `Welcome back, ${user.name}! Here's your food rescue summary.`;
+      renderRecentListings(dash.recentListings || []);
+    }
+
+    if (listings.success) {
+      allMyListings = listings.listings;
+      renderListings(allMyListings);
+    }
+
+    if (pickups.success) {
+      allPickups = pickups.collections;
+      renderPickups(allPickups);
+    }
+  } catch (e) {
+    showToast('Failed to load dashboard data', 'error');
+  }
+}
+
+function renderRecentListings(list) {
+  const el = document.getElementById('recent-listings-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🍱</div><p class="empty-title">No listings yet</p><p class="empty-desc">Post your first surplus food to get started.</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="table-wrapper"><table>
+    <thead><tr><th>Food</th><th>Quantity</th><th>Expires</th><th>Status</th></tr></thead>
+    <tbody>${list.slice(0,5).map(l => `
+      <tr>
+        <td><strong>${l.title}</strong><br/><span class="text-xs text-muted">${l.category}</span></td>
+        <td>${l.quantity} ${l.unit}</td>
+        <td><div class="countdown" id="cd-${l._id}">${formatExpiry(l.expiryTime)}</div></td>
+        <td>${statusBadge(l.status)}</td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function renderListings(list) {
+  const el = document.getElementById('listings-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📭</div><p class="empty-title">No listings found</p><p class="empty-desc">Post surplus food to see it here.</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(l => `
+    <div class="food-card">
+      <div class="food-card-img">${categoryEmoji(l.category)}</div>
+      <div class="food-card-body">
+        <div class="food-card-title">${l.title}</div>
+        <div class="food-card-meta">
+          <span class="badge badge-blue">${l.quantity} ${l.unit}</span>
+          ${statusBadge(l.status)}
+        </div>
+        ${l.acceptedBy ? `<p class="text-xs text-muted">Accepted by: <strong style="color:var(--green-400)">${l.acceptedBy.name}</strong></p>` : ''}
+        <p class="text-xs text-muted" style="margin-top:0.5rem;">📍 ${l.pickupLocation?.address}</p>
+      </div>
+      <div class="food-card-footer">
+        <div class="countdown ${expiryClass(l.expiryTime)}">⏱ ${formatExpiry(l.expiryTime)}</div>
+        ${l.status === 'pending' ? `<button class="btn btn-danger btn-sm" onclick="removeL('${l._id}')">Remove</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function renderPickups(list) {
+  const el = document.getElementById('pickups-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🚚</div><p class="empty-title">No pickups yet</p><p class="empty-desc">When NGOs collect your food, it will appear here.</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="table-wrapper"><table>
+    <thead><tr><th>Food</th><th>NGO</th><th>Status</th><th>Collected At</th><th>Action</th></tr></thead>
+    <tbody>${list.map(c => `
+      <tr>
+        <td><strong>${c.listing?.title || 'N/A'}</strong></td>
+        <td>${c.ngo?.name || 'N/A'}<br/><span class="text-xs text-muted">${c.ngo?.email || ''}</span></td>
+        <td>${statusBadge(c.status)}</td>
+        <td>${c.pickedUpAt ? new Date(c.pickedUpAt).toLocaleString() : '—'}</td>
+        <td>${c.status === 'completed' ? `<button class="btn btn-secondary btn-sm" onclick="openRating('${c._id}')">⭐ Rate NGO</button>` : '—'}</td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function filterListings(status, btn) {
+  document.querySelectorAll('.tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = status === 'all' ? allMyListings : allMyListings.filter(l => l.status === status);
+  renderListings(filtered);
+}
+
+// Post food form submission
+document.getElementById('post-food-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('post-btn');
+  btn.disabled = true;
+  btn.textContent = 'Posting...';
+
+  const expiry = new Date(document.getElementById('f-expiryTime').value);
+  const diffHours = (expiry - Date.now()) / 3600000;
+  if (diffHours < 2) {
+    showPostAlert('❌ Expiry time must be at least 2 hours from now for food safety.', 'error');
+    btn.disabled = false;
+    btn.textContent = '🚀 Post Food Listing';
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append('title', document.getElementById('f-title').value);
+  fd.append('quantity', document.getElementById('f-quantity').value);
+  fd.append('unit', document.getElementById('f-unit').value);
+  fd.append('category', document.getElementById('f-category').value);
+  fd.append('preparedAt', document.getElementById('f-preparedAt').value);
+  fd.append('expiryTime', document.getElementById('f-expiryTime').value);
+  fd.append('description', document.getElementById('f-description').value);
+  fd.append('pickupLocation', JSON.stringify({ address: document.getElementById('f-address').value }));
+  const img = document.getElementById('f-image').files[0];
+  if (img) fd.append('image', img);
+
+  try {
+    const res = await authFetch('/api/listings', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) { showPostAlert(data.message, 'error'); return; }
+
+    showPostAlert('✅ Food listing posted successfully! NGOs will be notified.', 'success');
+    document.getElementById('post-food-form').reset();
+    loadDashboard();
+    setTimeout(() => showTab('listings', document.getElementById('tab-listings')), 1500);
+  } catch (err) {
+    showPostAlert('Server error. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 Post Food Listing';
+  }
+});
+
+async function removeL(id) {
+  if (!confirm('Remove this listing?')) return;
+  const res = await authFetch(`/api/listings/${id}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (data.success) { showToast('Listing removed', 'success'); loadDashboard(); }
+  else showToast(data.message, 'error');
+}
+
+// Rating
+function openRating(collectionId) {
+  document.getElementById('rating-collection-id').value = collectionId;
+  selectedRating = 0;
+  document.querySelectorAll('#star-rating-provider .star').forEach(s => { s.textContent = '☆'; s.classList.remove('filled'); });
+  document.getElementById('rating-modal').classList.remove('hidden');
+}
+
+function selectStar(val) {
+  selectedRating = val;
+  document.querySelectorAll('#star-rating-provider .star').forEach((s, i) => {
+    s.textContent = i < val ? '★' : '☆';
+    s.classList.toggle('filled', i < val);
+  });
+}
+
+async function submitProviderRating() {
+  if (!selectedRating) { showToast('Please select a rating', 'warning'); return; }
+  const collectionId = document.getElementById('rating-collection-id').value;
+  const comment = document.getElementById('rating-comment').value;
+  const res = await authFetch('/api/ratings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ collectionId, score: selectedRating, comment }),
+  });
+  const data = await res.json();
+  if (data.success) { showToast('Rating submitted!', 'success'); closeModal('rating-modal'); }
+  else showToast(data.message, 'error');
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// Tab switching
+function showTab(name, btn) {
+  document.querySelectorAll('[id^="tab-content-"]').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`tab-content-${name}`).classList.remove('hidden');
+  document.querySelectorAll('.sidebar-link').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function handleImg(input) {
+  const el = document.getElementById('img-name');
+  if (input.files[0]) { el.textContent = '✅ ' + input.files[0].name; el.style.display = 'block'; }
+}
+
+function showPostAlert(msg, type) {
+  const el = document.getElementById('post-alert');
+  el.style.cssText = `padding:0.875rem 1rem;border-radius:var(--radius-md);margin-bottom:1rem;font-size:0.875rem;
+    background:${type==='error'?'rgba(239,68,68,0.1)':'rgba(34,197,94,0.1)'};
+    border:1px solid ${type==='error'?'rgba(239,68,68,0.25)':'rgba(34,197,94,0.25)'};
+    color:${type==='error'?'var(--red-400)':'var(--green-400)'};`;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function statusBadge(s) {
+  const map = {
+    pending: 'badge-amber', accepted: 'badge-blue', pickedUp: 'badge-blue',
+    completed: 'badge-green', expired: 'badge-red', removed: 'badge-gray',
+  };
+  const labels = { pending: '⏳ Pending', accepted: '✅ Accepted', pickedUp: '🚚 Picked Up',
+    completed: '🎉 Completed', expired: '⌛ Expired', removed: '🗑️ Removed' };
+  return `<span class="badge ${map[s]||'badge-gray'}">${labels[s]||s}</span>`;
+}
+
+function categoryEmoji(c) {
+  const m = { cooked:'🍛', raw:'🥬', bakery:'🥐', packaged:'📦', beverages:'🥤', other:'🍽️' };
+  return m[c] || '🍽️';
+}
+
+function formatExpiry(t) {
+  const diff = new Date(t) - Date.now();
+  if (diff <= 0) return 'Expired';
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+}
+
+function expiryClass(t) {
+  const h = (new Date(t) - Date.now()) / 3600000;
+  if (h <= 0) return '';
+  if (h < 1) return 'urgent';
+  if (h < 3) return 'warning';
+  return 'ok';
+}
+
+// Auto-refresh countdowns
+setInterval(() => { allMyListings.forEach(l => { const el = document.getElementById(`cd-${l._id}`); if (el) el.textContent = formatExpiry(l.expiryTime); }); }, 30000);
+
+function showToast(msg, type = 'success') {
+  const icons = { success: '✅', error: '❌', warning: '⚠️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span class="toast-message">${msg}</span><button class="toast-close" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function logout() {
+  localStorage.removeItem('frn_token');
+  localStorage.removeItem('frn_user');
+  window.location.href = '/login.html';
+}
+</script>
+</body>
+</html>

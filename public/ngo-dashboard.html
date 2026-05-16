@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NGO Dashboard — Food Rescue Network</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🌱</div>
+      Food Rescue
+    </div>
+
+    <p class="sidebar-section-title">Main Menu</p>
+    <nav class="sidebar-nav">
+      <button class="sidebar-link active" id="tab-btn-overview" onclick="showTab('overview', this)">
+        <span class="link-icon">📊</span> Overview
+      </button>
+      <button class="sidebar-link" id="tab-btn-available" onclick="showTab('available', this)">
+        <span class="link-icon">🍱</span> Available Food
+        <span id="available-badge" class="badge badge-green" style="margin-left:auto;display:none;"></span>
+      </button>
+      <button class="sidebar-link" id="tab-btn-mycollections" onclick="showTab('mycollections', this)">
+        <span class="link-icon">🚚</span> My Collections
+      </button>
+    </nav>
+
+    <p class="sidebar-section-title">Account</p>
+    <nav class="sidebar-nav">
+      <button class="sidebar-link" onclick="logout()">
+        <span class="link-icon">🚪</span> Logout
+      </button>
+    </nav>
+
+    <div class="sidebar-user" style="margin-top:2rem;" id="sidebar-user">
+      <div class="sidebar-user-name" id="user-name-display">Loading...</div>
+      <div class="sidebar-user-role">Verified NGO</div>
+      <div id="user-rating-display" class="text-xs" style="color:var(--amber-400);margin-top:0.25rem;"></div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ──────────────────────────────────────────────────────── -->
+  <main class="main-content">
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ── Overview Tab ────────────────────────────────────────────────────── -->
+    <div id="tab-content-overview">
+      <div class="page-header">
+        <h1 class="page-title">NGO Dashboard 🤝</h1>
+        <p class="page-subtitle" id="overview-subtitle">Track your food rescue impact.</p>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">🔄</div>
+          <div>
+            <div class="stat-value" id="stat-active-collections">—</div>
+            <div class="stat-label">Active Collections</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div>
+            <div class="stat-value" id="stat-completed-collections">—</div>
+            <div class="stat-label">Completed Pickups</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">📦</div>
+          <div>
+            <div class="stat-value" id="stat-available-food">—</div>
+            <div class="stat-label">Available Listings</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">♻️</div>
+          <div>
+            <div class="stat-value" id="stat-food-collected">—</div>
+            <div class="stat-label">Food Collected (kg)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Collections -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Recent Activity</h3>
+          <button class="btn btn-primary btn-sm" onclick="showTab('available', document.getElementById('tab-btn-available'))">Browse Food →</button>
+        </div>
+        <div id="recent-activity-container">
+          <div class="spinner"></div>
+          <p class="loading-text">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Available Food Tab ──────────────────────────────────────────────── -->
+    <div id="tab-content-available" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">Available Food 🍱</h1>
+        <p class="page-subtitle">Browse and accept surplus food from nearby providers. Sorted by earliest expiry.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="filterByCategory('all', this)">All</button>
+        <button class="tab-btn" onclick="filterByCategory('cooked', this)">🍛 Cooked</button>
+        <button class="tab-btn" onclick="filterByCategory('bakery', this)">🥐 Bakery</button>
+        <button class="tab-btn" onclick="filterByCategory('raw', this)">🥬 Raw</button>
+        <button class="tab-btn" onclick="filterByCategory('packaged', this)">📦 Packaged</button>
+      </div>
+
+      <div id="available-container" class="grid-2">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+    <!-- ── My Collections Tab ─────────────────────────────────────────────── -->
+    <div id="tab-content-mycollections" class="hidden">
+      <div class="page-header">
+        <h1 class="page-title">My Collections 🚚</h1>
+        <p class="page-subtitle">Food you've accepted or collected.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="filterCollections('all', this)">All</button>
+        <button class="tab-btn" onclick="filterCollections('accepted', this)">Accepted</button>
+        <button class="tab-btn" onclick="filterCollections('pickedUp', this)">Picked Up</button>
+        <button class="tab-btn" onclick="filterCollections('completed', this)">Completed</button>
+      </div>
+
+      <div id="collections-container" class="grid-2">
+        <div class="spinner"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Pickup Confirmation Modal -->
+<div class="modal-overlay hidden" id="pickup-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Confirm Pickup 🚚</h3>
+      <button class="modal-close" onclick="closeModal('pickup-modal')">✕</button>
+    </div>
+    <p class="text-sm text-muted mb-2">Upload a photo as proof of pickup (optional) and add notes.</p>
+    <div class="form-group">
+      <label class="form-label">Photo Proof (optional)</label>
+      <div class="file-input-wrapper">
+        <input type="file" id="pickup-photo" accept="image/*" onchange="handlePickupPhoto(this)" />
+        <div class="file-icon">📷</div>
+        <p>Upload pickup photo</p>
+        <p class="file-name" id="pickup-photo-name"></p>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <input type="text" id="pickup-notes" class="form-control" placeholder="Any notes about the pickup..." />
+    </div>
+    <input type="hidden" id="pickup-collection-id" />
+    <button class="btn btn-primary btn-full" onclick="submitPickup()">✅ Confirm Pickup</button>
+  </div>
+</div>
+
+<!-- Rating Modal -->
+<div class="modal-overlay hidden" id="rating-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Rate this Provider ⭐</h3>
+      <button class="modal-close" onclick="closeModal('rating-modal')">✕</button>
+    </div>
+    <p class="text-sm text-muted mb-2">How was your experience with this food provider?</p>
+    <div class="star-rating mb-2" id="ngo-stars">
+      <span class="star" onclick="selectStar(1)">☆</span>
+      <span class="star" onclick="selectStar(2)">☆</span>
+      <span class="star" onclick="selectStar(3)">☆</span>
+      <span class="star" onclick="selectStar(4)">☆</span>
+      <span class="star" onclick="selectStar(5)">☆</span>
+    </div>
+    <div class="form-group">
+      <input type="text" id="ngo-rating-comment" class="form-control" placeholder="Optional comment..." />
+    </div>
+    <input type="hidden" id="ngo-rating-collection-id" />
+    <button class="btn btn-primary btn-full" onclick="submitNGORating()">Submit Rating</button>
+  </div>
+</div>
+
+<script>
+// ── Auth guard ─────────────────────────────────────────────────────────────
+const token = localStorage.getItem('frn_token');
+const user = JSON.parse(localStorage.getItem('frn_user') || 'null');
+if (!token || !user || user.role !== 'ngo') window.location.href = '/login.html';
+
+let availableListings = [];
+let myCollections = [];
+let selectedRating = 0;
+
+document.getElementById('user-name-display').textContent = user.name;
+if (user.rating?.average > 0) {
+  document.getElementById('user-rating-display').textContent = `⭐ ${user.rating.average} (${user.rating.count} reviews)`;
+}
+
+async function authFetch(url, opts = {}) {
+  return fetch(url, { ...opts, headers: { 'Authorization': `Bearer ${token}`, ...(opts.headers || {}) } });
+}
+
+// ── Load all dashboard data ────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const [dashRes, listRes, colRes] = await Promise.all([
+      authFetch('/api/dashboard/ngo'),
+      authFetch('/api/listings'),
+      authFetch('/api/collections/ngo'),
+    ]);
+
+    const dash = await dashRes.json();
+    const list = await listRes.json();
+    const col = await colRes.json();
+
+    if (dash.success) {
+      document.getElementById('stat-active-collections').textContent = dash.stats.activeCollections;
+      document.getElementById('stat-completed-collections').textContent = dash.stats.completedCollections;
+      document.getElementById('stat-food-collected').textContent = dash.stats.totalFoodCollectedKg.toFixed(1);
+      document.getElementById('stat-available-food').textContent = dash.availableListings?.length || 0;
+      document.getElementById('overview-subtitle').textContent = `Welcome back, ${user.name}! Keep up the great rescue work.`;
+      renderRecentActivity(dash.recentCollections || []);
+    }
+
+    if (list.success) {
+      availableListings = list.listings;
+      document.getElementById('stat-available-food').textContent = availableListings.length;
+      if (availableListings.length > 0) {
+        const badge = document.getElementById('available-badge');
+        badge.textContent = availableListings.length;
+        badge.style.display = '';
+      }
+      renderAvailable(availableListings);
+    }
+
+    if (col.success) {
+      myCollections = col.collections;
+      renderCollections(myCollections);
+    }
+  } catch (e) {
+    showToast('Failed to load dashboard', 'error');
+  }
+}
+
+loadDashboard();
+
+function renderRecentActivity(list) {
+  const el = document.getElementById('recent-activity-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🍱</div><p class="empty-title">No recent activity</p><p class="empty-desc">Accept your first food listing to get started!</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="table-wrapper"><table>
+    <thead><tr><th>Food</th><th>From</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody>${list.map(c => `
+      <tr>
+        <td><strong>${c.listing?.title||'N/A'}</strong></td>
+        <td>${c.provider?.name||'N/A'}</td>
+        <td>${statusBadge(c.status)}</td>
+        <td class="text-xs text-muted">${new Date(c.createdAt).toLocaleDateString()}</td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function renderAvailable(list) {
+  const el = document.getElementById('available-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📭</div><p class="empty-title">No food available right now</p><p class="empty-desc">Check back soon — food providers are posting new listings regularly!</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(l => `
+    <div class="food-card">
+      <div class="food-card-img">${catEmoji(l.category)}</div>
+      <div class="food-card-body">
+        <div class="food-card-title">${l.title}</div>
+        <div class="food-card-meta">
+          <span class="badge badge-blue">${l.quantity} ${l.unit}</span>
+          <span class="badge badge-gray">${l.category}</span>
+        </div>
+        <p class="text-xs text-muted">
+          🏢 <strong>${l.provider?.name||'N/A'}</strong> · ${l.provider?.businessType||''}<br/>
+          📍 ${l.pickupLocation?.address||'Location N/A'}<br/>
+          ⭐ ${l.provider?.rating?.average||'No rating'} ${l.provider?.rating?.count ? `(${l.provider.rating.count} reviews)` : ''}
+        </p>
+      </div>
+      <div class="food-card-footer">
+        <div class="countdown ${xClass(l.expiryTime)}">⏱ ${fmtExpiry(l.expiryTime)}</div>
+        <button class="btn btn-primary btn-sm" onclick="acceptFood('${l._id}')">Accept →</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderCollections(list) {
+  const el = document.getElementById('collections-container');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🚚</div><p class="empty-title">No collections yet</p><p class="empty-desc">Accept food listings to start collecting!</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(c => `
+    <div class="food-card">
+      <div class="food-card-body">
+        <div class="food-card-title">${c.listing?.title||'N/A'}</div>
+        <div class="food-card-meta">${statusBadge(c.status)}</div>
+        <p class="text-xs text-muted">
+          📦 ${c.listing?.quantity||'?'} ${c.listing?.unit||''}<br/>
+          🏢 From: <strong>${c.provider?.name||'N/A'}</strong><br/>
+          📍 ${c.listing?.pickupLocation?.address||'N/A'}
+        </p>
+        ${c.photoProof ? `<img src="/uploads/${c.photoProof}" style="width:100%;border-radius:8px;margin-top:0.5rem;max-height:120px;object-fit:cover;" alt="Proof"/>` : ''}
+      </div>
+      <div class="food-card-footer">
+        <span class="text-xs text-muted">${c.acceptedAt ? new Date(c.acceptedAt).toLocaleDateString() : ''}</span>
+        <div class="flex gap-1">
+          ${c.status === 'accepted' ? `<button class="btn btn-primary btn-sm" onclick="openPickupModal('${c._id}')">📷 Confirm Pickup</button>` : ''}
+          ${c.status === 'pickedUp' ? `<button class="btn btn-primary btn-sm" onclick="markComplete('${c._id}')">✅ Mark Complete</button>` : ''}
+          ${c.status === 'completed' ? `<button class="btn btn-secondary btn-sm" onclick="openRating('${c._id}')">⭐ Rate</button>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function filterByCategory(cat, btn) {
+  document.querySelectorAll('#tab-content-available .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const f = cat === 'all' ? availableListings : availableListings.filter(l => l.category === cat);
+  renderAvailable(f);
+}
+
+function filterCollections(status, btn) {
+  document.querySelectorAll('#tab-content-mycollections .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const f = status === 'all' ? myCollections : myCollections.filter(c => c.status === status);
+  renderCollections(f);
+}
+
+async function acceptFood(listingId) {
+  if (!confirm('Accept this food listing? You must pick it up before it expires.')) return;
+  try {
+    const res = await authFetch(`/api/collections/accept/${listingId}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ Food accepted! Proceed to pickup before expiry.', 'success');
+      loadDashboard();
+      showTab('mycollections', document.getElementById('tab-btn-mycollections'));
+    } else { showToast(data.message, 'error'); }
+  } catch (e) { showToast('Server error', 'error'); }
+}
+
+function openPickupModal(collectionId) {
+  document.getElementById('pickup-collection-id').value = collectionId;
+  document.getElementById('pickup-notes').value = '';
+  document.getElementById('pickup-photo-name').style.display = 'none';
+  document.getElementById('pickup-modal').classList.remove('hidden');
+}
+
+function handlePickupPhoto(input) {
+  const el = document.getElementById('pickup-photo-name');
+  if (input.files[0]) { el.textContent = '✅ ' + input.files[0].name; el.style.display = 'block'; }
+}
+
+async function submitPickup() {
+  const id = document.getElementById('pickup-collection-id').value;
+  const fd = new FormData();
+  fd.append('notes', document.getElementById('pickup-notes').value);
+  const photo = document.getElementById('pickup-photo').files[0];
+  if (photo) fd.append('photoProof', photo);
+
+  const res = await authFetch(`/api/collections/${id}/pickup`, { method: 'PUT', body: fd });
+  const data = await res.json();
+  if (data.success) {
+    showToast('🚚 Pickup confirmed!', 'success');
+    closeModal('pickup-modal');
+    loadDashboard();
+  } else { showToast(data.message, 'error'); }
+}
+
+async function markComplete(id) {
+  const res = await authFetch(`/api/collections/${id}/complete`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}'
+  });
+  const data = await res.json();
+  if (data.success) { showToast('🎉 Collection completed!', 'success'); loadDashboard(); }
+  else showToast(data.message, 'error');
+}
+
+function openRating(collectionId) {
+  document.getElementById('ngo-rating-collection-id').value = collectionId;
+  selectedRating = 0;
+  document.querySelectorAll('#ngo-stars .star').forEach(s => { s.textContent = '☆'; s.classList.remove('filled'); });
+  document.getElementById('rating-modal').classList.remove('hidden');
+}
+
+function selectStar(val) {
+  selectedRating = val;
+  document.querySelectorAll('#ngo-stars .star').forEach((s, i) => {
+    s.textContent = i < val ? '★' : '☆';
+    s.classList.toggle('filled', i < val);
+  });
+}
+
+async function submitNGORating() {
+  if (!selectedRating) { showToast('Please select a star rating', 'warning'); return; }
+  const collectionId = document.getElementById('ngo-rating-collection-id').value;
+  const comment = document.getElementById('ngo-rating-comment').value;
+  const res = await authFetch('/api/ratings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ collectionId, score: selectedRating, comment }),
+  });
+  const data = await res.json();
+  if (data.success) { showToast('⭐ Rating submitted!', 'success'); closeModal('rating-modal'); }
+  else showToast(data.message, 'error');
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function showTab(name, btn) {
+  document.querySelectorAll('[id^="tab-content-"]').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`tab-content-${name}`).classList.remove('hidden');
+  document.querySelectorAll('.sidebar-link').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function statusBadge(s) {
+  const map = { pending:'badge-amber', accepted:'badge-blue', pickedUp:'badge-blue', completed:'badge-green', expired:'badge-red', cancelled:'badge-red' };
+  const lbl = { pending:'⏳ Pending', accepted:'✅ Accepted', pickedUp:'🚚 Picked Up', completed:'🎉 Completed', expired:'⌛ Expired', cancelled:'❌ Cancelled' };
+  return `<span class="badge ${map[s]||'badge-gray'}">${lbl[s]||s}</span>`;
+}
+
+function catEmoji(c) {
+  return { cooked:'🍛', raw:'🥬', bakery:'🥐', packaged:'📦', beverages:'🥤', other:'🍽️' }[c] || '🍽️';
+}
+
+function fmtExpiry(t) {
+  const diff = new Date(t) - Date.now();
+  if (diff <= 0) return 'Expired';
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+}
+
+function xClass(t) {
+  const h = (new Date(t) - Date.now()) / 3600000;
+  if (h <= 0) return '';
+  if (h < 1) return 'urgent';
+  if (h < 3) return 'warning';
+  return 'ok';
+}
+
+function showToast(msg, type = 'success') {
+  const icons = { success: '✅', error: '❌', warning: '⚠️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span class="toast-message">${msg}</span><button class="toast-close" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function logout() {
+  localStorage.removeItem('frn_token');
+  localStorage.removeItem('frn_user');
+  window.location.href = '/login.html';
+}
+
+// Auto-refresh every 2 minutes
+setInterval(loadDashboard, 120000);
+</script>
+</body>
+</html>

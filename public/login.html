@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Food Rescue Network</title>
+  <meta name="description" content="Sign in to your Food Rescue Network account." />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <!-- Logo -->
+    <a href="/" class="auth-logo">
+      <div class="logo-icon">🌱</div>
+      Food Rescue Network
+    </a>
+
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to continue making a difference.</p>
+
+    <!-- Alert area -->
+    <div id="alert-box" class="hidden" style="padding: 0.875rem 1rem; border-radius: var(--radius-md); margin-bottom: 1rem; font-size: 0.875rem;"></div>
+
+    <!-- Login Form -->
+    <form id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        <input type="email" id="email" class="form-control" placeholder="you@example.com" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" id="password" class="form-control" placeholder="••••••••" required />
+      </div>
+
+      <button type="submit" id="login-btn" class="btn btn-primary btn-full btn-lg" style="margin-top: 0.5rem;">
+        Sign In
+      </button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <p class="text-center text-sm" style="color: var(--text-muted);">
+      Don't have an account?
+      <a href="/register.html" class="text-green font-semibold">Create one free</a>
+    </p>
+
+    <!-- Admin quick note -->
+    <div style="margin-top: 1.5rem; padding: 0.875rem; background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.15); border-radius: var(--radius-md);">
+      <p class="text-xs text-amber" style="font-weight: 600; margin-bottom: 0.25rem;">⚙️ First time setup?</p>
+      <p class="text-xs" style="color: var(--text-muted);">Create the admin account first at <code style="background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px;">/create-admin</code></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = '';
+
+  // Redirect if already logged in
+  const token = localStorage.getItem('frn_token');
+  const user = JSON.parse(localStorage.getItem('frn_user') || 'null');
+  if (token && user) redirectToDashboard(user.role);
+
+  function redirectToDashboard(role) {
+    const map = { provider: '/provider-dashboard.html', ngo: '/ngo-dashboard.html', admin: '/admin-dashboard.html' };
+    window.location.href = map[role] || '/';
+  }
+
+  function showAlert(msg, type = 'error') {
+    const el = document.getElementById('alert-box');
+    el.className = '';
+    el.style.cssText = `padding:0.875rem 1rem;border-radius:var(--radius-md);margin-bottom:1rem;font-size:0.875rem;
+      background: ${type === 'error' ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.1)'};
+      border: 1px solid ${type === 'error' ? 'rgba(239,68,68,0.25)' : 'rgba(34,197,94,0.25)'};
+      color: ${type === 'error' ? 'var(--red-400)' : 'var(--green-400)'};`;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true;
+    btn.textContent = 'Signing in...';
+
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+
+    try {
+      const res = await fetch(`${API}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.message || 'Login failed. Please try again.');
+        return;
+      }
+
+      // Store token and user
+      localStorage.setItem('frn_token', data.token);
+      localStorage.setItem('frn_user', JSON.stringify(data.user));
+
+      showAlert('✅ Login successful! Redirecting...', 'success');
+      setTimeout(() => redirectToDashboard(data.user.role), 800);
+    } catch (err) {
+      showAlert('Unable to connect to server. Make sure the server is running.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+    }
+  });
+</script>
+</body>
+</html>
